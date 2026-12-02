@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مكتب عبدالهادي المليّم | نظام الإدارة</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  body { font-family: 'Cairo', sans-serif; background-color:#F1F5F9; }
+  :root { --navy:#1E293B; --lb:#38BDF8; }
+  .sidebar-item.active { background:var(--lb); color:var(--navy); font-weight:700; }
+  .sidebar-item:hover:not(.active) { background:rgba(255,255,255,.1); }
+  .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); z-index:9999; padding:12px 24px; border-radius:12px; font-weight:700; color:#fff; box-shadow:0 10px 30px rgba(0,0,0,.2); transition:opacity .3s; }
+  @media print {
+    body * { visibility:hidden; }
+    #printableLetter, #printableLetter * { visibility:visible; }
+    #printableLetter { position:absolute; left:0; top:0; width:100%; box-shadow:none; border:none; padding:1.5cm; min-height:auto; }
+    .no-print { display:none !important; }
+    @page { size:A4; margin:0; }
+  }
+</style>
+</head>
+<body class="flex h-screen overflow-hidden text-slate-800">
+
+<!-- ═══ Login ═══ -->
+<div id="loginScreen" class="fixed inset-0 bg-[#1E293B] flex items-center justify-center z-50 p-4">
+  <div class="bg-white p-10 rounded-2xl shadow-2xl w-full max-w-md text-center border-t-8 border-[#38BDF8]">
+    <div class="w-24 h-32 mx-auto mb-6">
+      <svg viewBox="0 0 102 196" class="w-full h-full drop-shadow-md">
+        <rect width="102" height="70" fill="#38BDF8"/><rect x="30" y="20" width="55" height="20" fill="white"/>
+        <rect y="70" width="102" height="60" fill="#1E293B"/><rect y="70" width="45" height="60" fill="#38BDF8"/>
+        <rect x="30" y="85" width="55" height="25" fill="white"/>
+        <rect y="130" width="102" height="66" fill="#1E293B"/><rect x="30" y="150" width="55" height="20" fill="white"/>
+      </svg>
+    </div>
+    <h1 class="text-2xl font-bold text-[#1E293B] mb-1">مكتب عبدالهادي المليّم</h1>
+    <p class="text-slate-500 mb-8 text-sm">نظام الإدارة السحابي</p>
+    <input type="email" id="loginEmail" placeholder="البريد الإلكتروني" class="w-full p-3 mb-3 border rounded-xl bg-slate-50 focus:ring-2 focus:ring-[#38BDF8] outline-none" dir="ltr">
+    <input type="password" id="loginPassword" placeholder="كلمة المرور" class="w-full p-3 mb-4 border rounded-xl bg-slate-50 focus:ring-2 focus:ring-[#38BDF8] outline-none" dir="ltr" onkeydown="if(event.key==='Enter')login()">
+    <button onclick="login()" id="loginBtn" class="w-full bg-[#1E293B] text-white font-bold py-3 rounded-xl hover:bg-slate-800 transition">تسجيل الدخول</button>
+    <p id="loginError" class="text-red-500 text-sm mt-4 hidden"></p>
+    <p class="text-xs text-slate-400 mt-6">للدعم: 55113366</p>
+  </div>
+</div>
+
+<!-- ═══ Sidebar ═══ -->
+<aside class="w-64 bg-[#1E293B] text-white flex flex-col shadow-2xl z-20 no-print">
+  <div class="h-24 flex items-center justify-center border-b border-slate-700 p-4">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-14">
+        <svg viewBox="0 0 102 196" class="w-full h-full">
+          <rect width="102" height="70" fill="#38BDF8"/><rect x="30" y="20" width="55" height="20" fill="#1E293B"/>
+          <rect y="70" width="102" height="60" fill="#1E293B"/><rect y="70" width="45" height="60" fill="#38BDF8"/>
+          <rect x="30" y="85" width="55" height="25" fill="#1E293B"/>
+          <rect y="130" width="102" height="66" fill="#1E293B"/><rect x="30" y="150" width="55" height="20" fill="#38BDF8"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="font-bold text-xs leading-tight">مكتب عبدالهادي المليّم</h1>
+        <p class="text-[10px] text-slate-400">للاستشارات الهندسية</p>
+      </div>
+    </div>
+  </div>
+  <nav class="flex-1 py-4 space-y-1 px-3 overflow-y-auto">
+    <button onclick="switchTab('dashboard')" id="nav-dashboard" class="hidden sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl transition text-sm text-slate-300"><span class="text-lg">📊</span> لوحة التحكم</button>
+    <button onclick="switchTab('finance')"   id="nav-finance"   class="hidden sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl transition text-sm text-slate-300"><span class="text-lg">💰</span> الحسابات</button>
+    <button onclick="switchTab('projects')"  id="nav-projects"  class="hidden sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl transition text-sm text-slate-300"><span class="text-lg">🏗️</span> المشاريع</button>
+    <button onclick="switchTab('letters')"   id="nav-letters"   class="hidden sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl transition text-sm text-slate-300"><span class="text-lg">📄</span> الكتب والمكاتبات</button>
+    <button onclick="switchTab('users')"     id="nav-users"     class="hidden sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl transition text-sm text-slate-300"><span class="text-lg">👥</span> إدارة المستخدمين</button>
+  </nav>
+  <div class="p-3 border-t border-slate-700">
+    <button onclick="logout()" class="w-full bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white py-2 rounded-lg transition text-sm font-bold">تسجيل الخروج</button>
+  </div>
+</aside>
+
+<!-- ═══ Main ═══ -->
+<main class="flex-1 flex flex-col h-full overflow-hidden">
+  <header class="h-20 bg-white shadow-sm flex items-center justify-between px-8 z-10 no-print">
+    <h2 id="pageTitle" class="text-xl font-bold text-[#1E293B]">مرحباً</h2>
+    <div class="flex items-center gap-3">
+      <span id="currentUser" class="text-sm font-bold text-slate-600"></span>
+      <div class="w-10 h-10 bg-[#1E293B] rounded-full flex items-center justify-center text-white font-bold" id="userAvatar">?</div>
+    </div>
+  </header>
+
+  <div class="flex-1 overflow-y-auto p-6 no-print">
+
+    <!-- Dashboard -->
+    <div id="tab-dashboard" class="hidden">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white p-5 rounded-2xl shadow-sm border-r-4 border-green-500"><p class="text-sm text-slate-500 mb-1">إجمالي الدخل</p><p id="statIncome" class="text-2xl font-bold text-green-600">0.000 د.ك</p></div>
+        <div class="bg-white p-5 rounded-2xl shadow-sm border-r-4 border-red-500"><p class="text-sm text-slate-500 mb-1">إجمالي المصروفات</p><p id="statExpense" class="text-2xl font-bold text-red-600">0.000 د.ك</p></div>
+        <div class="bg-white p-5 rounded-2xl shadow-sm border-r-4 border-[#38BDF8]"><p class="text-sm text-slate-500 mb-1">الرصيد</p><p id="statBalance" class="text-2xl font-bold text-[#1E293B]">0.000 د.ك</p></div>
+        <div class="bg-white p-5 rounded-2xl shadow-sm border-r-4 border-purple-500"><p class="text-sm text-slate-500 mb-1">المشاريع النشطة</p><p id="statProjects" class="text-2xl font-bold text-purple-600">0</p></div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white p-6 rounded-2xl shadow-sm">
+          <h3 class="font-bold mb-4 text-[#1E293B]">أحدث الحركات المالية</h3>
+          <div id="recentTransactions" class="text-sm text-slate-500">جاري التحميل...</div>
+        </div>
+        <div class="bg-white p-6 rounded-2xl shadow-sm">
+          <h3 class="font-bold mb-4 text-[#1E293B]">أحدث الكتب</h3>
+          <div id="recentLetters" class="text-sm text-slate-500">جاري التحميل...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Finance -->
+    <div id="tab-finance" class="hidden">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div class="bg-white p-5 rounded-2xl shadow-sm border-r-4 border-green-500"><p class="text-xs text-slate-500">الدخل</p><p id="finIncome" class="text-xl font-bold text-green-600">0.000</p></div>
+        <div class="bg-white p-5 rounded-2xl shadow-sm border-r-4 border-red-500"><p class="text-xs text-slate-500">المصروفات</p><p id="finExpense" class="text-xl font-bold text-red-600">0.000</p></div>
+        <div class="bg-white p-5 rounded-2xl shadow-sm border-r-4 border-[#38BDF8]"><p class="text-xs text-slate-500">الرصيد</p><p id="finBalance" class="text-xl font-bold text-[#1E293B]">0.000</p></div>
+      </div>
+      <div class="bg-white p-6 rounded-2xl shadow-sm mb-6">
+        <div class="grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
+          <div><label class="text-xs font-bold">النوع</label><select id="txType" class="w-full p-2 border rounded-lg bg-slate-50"><option value="income">دخل</option><option value="expense">مصروف</option></select></div>
+          <div><label class="text-xs font-bold">البيان</label><input id="txDesc" class="w-full p-2 border rounded-lg bg-slate-50" placeholder="وصف الحركة"></div>
+          <div><label class="text-xs font-bold">التصنيف</label><input id="txCat" class="w-full p-2 border rounded-lg bg-slate-50" placeholder="مثال: إيجار"></div>
+          <div><label class="text-xs font-bold">المبلغ</label><input id="txAmount" type="number" step="0.001" class="w-full p-2 border rounded-lg bg-slate-50" placeholder="0.000"></div>
+          <div><label class="text-xs font-bold">التاريخ</label><input id="txDate" type="date" class="w-full p-2 border rounded-lg bg-slate-50"></div>
+          <button onclick="saveTransaction()" class="bg-[#1E293B] text-white py-2 rounded-lg font-bold hover:bg-slate-800">+ إضافة</button>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+        <table class="w-full text-right text-sm">
+          <thead class="bg-slate-50 border-b text-slate-500"><tr><th class="p-3">التاريخ</th><th class="p-3">النوع</th><th class="p-3">البيان</th><th class="p-3">التصنيف</th><th class="p-3">المبلغ</th><th class="p-3">حذف</th></tr></thead>
+          <tbody id="txTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Projects -->
+    <div id="tab-projects" class="hidden">
+      <div class="flex justify-end mb-4">
+        <button onclick="openProjectModal()" class="bg-[#1E293B] text-white px-5 py-2.5 rounded-xl text-sm font-bold">+ مشروع جديد</button>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+        <table class="w-full text-right text-sm">
+          <thead class="bg-slate-50 border-b text-slate-500"><tr><th class="p-3">المشروع</th><th class="p-3">العميل</th><th class="p-3">الحالة</th><th class="p-3">الميزانية</th><th class="p-3">حذف</th></tr></thead>
+          <tbody id="projectsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Letters -->
+    <div id="tab-letters" class="hidden">
+      <div id="lettersListView">
+        <div class="flex justify-between items-center mb-4">
+          <p class="text-sm text-slate-500">الكتب المحفوظة</p>
+          <button onclick="newLetter()" class="bg-[#1E293B] text-white px-5 py-2.5 rounded-xl text-sm font-bold">+ كتاب جديد</button>
+        </div>
+        <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+          <table class="w-full text-right text-sm">
+            <thead class="bg-slate-50 border-b text-slate-500"><tr><th class="p-3">الرقم</th><th class="p-3">الموضوع</th><th class="p-3">الموجه إليه</th><th class="p-3">التاريخ</th><th class="p-3">إجراءات</th></tr></thead>
+            <tbody id="lettersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="letterEditorView" class="hidden">
+        <div class="flex justify-between items-center mb-4">
+          <button onclick="showLettersList()" class="text-slate-600 hover:text-[#1E293B] font-bold">← رجوع للقائمة</button>
+          <div class="flex gap-2">
+            <button onclick="saveLetter()" class="bg-green-600 text-white px-5 py-2 rounded-lg font-bold">💾 حفظ</button>
+            <button onclick="window.print()" class="bg-[#1E293B] text-white px-5 py-2 rounded-lg font-bold">🖨️ طباعة/PDF</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="bg-white p-5 rounded-2xl shadow-sm h-fit">
+            <div class="mb-3">
+              <label class="block text-xs font-bold mb-1">نوع الكتاب</label>
+              <select id="letterType" class="w-full p-2 border rounded-lg bg-slate-50 font-bold" onchange="changeLetterType()">
+                <option value="progress">تقرير متابعة (بجدول)</option>
+                <option value="payment">مطالبة مالية (بدون جدول)</option>
+                <option value="general">كتاب عام</option>
+              </select>
+            </div>
+            <div class="space-y-3">
+              <div><label class="text-xs font-bold">الرقم</label><input id="letRef" class="w-full p-2 border rounded-lg bg-slate-50"></div>
+              <div><label class="text-xs font-bold">التاريخ</label><input id="letDate" type="date" class="w-full p-2 border rounded-lg bg-slate-50" oninput="updatePreview()"></div>
+              <div><label class="text-xs font-bold">الموجه إليه</label><input id="letTo" class="w-full p-2 border rounded-lg bg-slate-50" oninput="updatePreview()"></div>
+              <div><label class="text-xs font-bold">الموضوع</label><input id="letSubject" class="w-full p-2 border rounded-lg bg-slate-50" oninput="updatePreview()"></div>
+              <div><label class="text-xs font-bold">تفاصيل المشروع</label><input id="letProject" class="w-full p-2 border rounded-lg bg-slate-50" oninput="updatePreview()"></div>
+              <div><label class="text-xs font-bold">نص المقدمة</label><textarea id="letBody" rows="3" class="w-full p-2 border rounded-lg bg-slate-50" oninput="updatePreview()"></textarea></div>
+            </div>
+            <div id="tableSection" class="border-t pt-3 mt-3">
+              <div class="flex justify-between items-center mb-2">
+                <label class="text-sm font-bold">بنود المقاولين</label>
+                <button onclick="addRow()" class="bg-[#38BDF8] text-[#1E293B] text-xs px-3 py-1 rounded font-bold">+ بند</button>
+              </div>
+              <div id="rowsContainer" class="space-y-2 max-h-72 overflow-y-auto"></div>
+            </div>
+          </div>
+          <div class="lg:col-span-2">
+            <div id="printableLetter" class="bg-white p-10 shadow-lg border min-h-[29.7cm] flex flex-col">
+              <div class="flex justify-between items-start mb-6">
+                <div>
+                  <h1 class="text-lg font-bold text-[#1E293B]">مكتب عبدالهادي المليّم للاستشارات الهندسية</h1>
+                  <p class="text-xs text-slate-600">ABDULHADI ALMAILEM ENGINEERING CONSULTING FIRM</p>
+                </div>
+                <div class="w-14 h-18">
+                  <svg viewBox="0 0 102 196" class="w-full h-full">
+                    <rect width="102" height="70" fill="#38BDF8"/><rect x="30" y="20" width="55" height="20" fill="white"/>
+                    <rect y="70" width="102" height="60" fill="#1E293B"/><rect y="70" width="45" height="60" fill="#38BDF8"/>
+                    <rect x="30" y="85" width="55" height="25" fill="white"/>
+                    <rect y="130" width="102" height="66" fill="#1E293B"/><rect x="30" y="150" width="55" height="20" fill="white"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="flex justify-between mb-6 font-bold text-sm">
+                <span>إشارة رقم: <span id="previewRef">—</span></span>
+                <span>الكويت في: <span id="previewDate">—</span></span>
+              </div>
+              <div class="flex-1 text-base leading-relaxed">
+                <p class="font-bold text-lg mb-1">السيد / <span id="previewTo">.....................</span></p>
+                <p class="font-bold mb-4">المحترم،،،</p>
+                <p class="mb-4">تحية طيبة وبعد،،،</p>
+                <p class="font-bold underline mb-2">الموضوع: <span id="previewSubject">.....................</span></p>
+                <p class="font-bold mb-2" id="previewProject"></p>
+                <div id="previewBody" class="whitespace-pre-wrap text-justify mb-4 text-sm"></div>
+                <table id="printTable" class="w-full border-collapse border border-gray-400 mb-6 text-center text-sm">
+                  <thead class="bg-gray-100"><tr><th class="border p-2 w-8">#</th><th class="border p-2 text-right">بند المقاول</th><th class="border p-2">المبلغ د.ك</th><th class="border p-2">المدفوع</th><th class="border p-2">الباقي</th></tr></thead>
+                  <tbody id="previewTableBody"></tbody>
+                  <tfoot class="font-bold bg-gray-50"><tr><td colspan="2" class="border p-2">الإجمالي</td><td class="border p-2" id="totalAmount">0.000</td><td class="border p-2" id="totalPaid">0.000</td><td class="border p-2" id="totalRemaining">0.000</td></tr></tfoot>
+                </table>
+                <p class="text-center font-bold mt-8">وتفضلوا بقبول فائق الاحترام والتقدير</p>
+              </div>
+              <div class="mt-10 flex justify-between items-end">
+                <div class="w-1/3"><p class="font-bold mb-1 text-sm">مكتب عبدالهادي المليّم</p><p class="text-2xl text-blue-600 italic mt-3">A. Almailem</p></div>
+                <div class="w-1/3 flex justify-center">
+                  <div class="border-2 border-[#1E293B] p-2 rounded opacity-80 text-center w-32">
+                    <p class="text-[8px] text-[#1E293B] font-bold leading-tight">مكتب عبدالهادي المليّم<br>للاستشارات الهندسية</p>
+                  </div>
+                </div>
+                <div class="w-1/3"></div>
+              </div>
+              <div class="border-t mt-6 pt-2 text-[10px] text-center text-slate-700">
+                <p>📞 +(965) 55113366 &nbsp;|&nbsp; ✉️ abdulhadi@almailem.net</p>
+                <p>الكويت - شرق - شارع مبارك الكبير - قطعة 6 - برج الدروازة 51</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Users -->
+    <div id="tab-users" class="hidden">
+      <div class="flex justify-between items-center mb-4">
+        <p class="text-sm text-slate-500">إدارة صلاحيات المستخدمين</p>
+        <button onclick="openUserModal()" class="bg-[#1E293B] text-white px-5 py-2.5 rounded-xl text-sm font-bold">+ إضافة مستخدم</button>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+        <table class="w-full text-right text-sm">
+          <thead class="bg-slate-50 border-b text-slate-500"><tr><th class="p-3">الاسم</th><th class="p-3">البريد</th><th class="p-3">الصلاحيات</th><th class="p-3">حذف</th></tr></thead>
+          <tbody id="usersTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- User Modal -->
+<div id="userModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+  <div class="bg-white w-full max-w-md rounded-2xl p-6">
+    <h3 class="text-xl font-bold mb-4">إضافة مستخدم</h3>
+    <input id="uName" placeholder="الاسم" class="w-full p-2 mb-2 border rounded-lg">
+    <input id="uEmail" type="email" placeholder="البريد" class="w-full p-2 mb-2 border rounded-lg" dir="ltr">
+    <input id="uPass" type="password" placeholder="كلمة المرور" class="w-full p-2 mb-4 border rounded-lg" dir="ltr">
+    <p class="text-sm font-bold mb-2">الصلاحيات:</p>
+    <div class="grid grid-cols-2 gap-2 mb-4 text-sm">
+      <label class="flex items-center gap-2"><input type="checkbox" id="p_dashboard" checked class="w-4 h-4"> لوحة التحكم</label>
+      <label class="flex items-center gap-2"><input type="checkbox" id="p_finance" class="w-4 h-4"> الحسابات</label>
+      <label class="flex items-center gap-2"><input type="checkbox" id="p_projects" class="w-4 h-4"> المشاريع</label>
+      <label class="flex items-center gap-2"><input type="checkbox" id="p_letters" class="w-4 h-4"> المكاتبات</label>
+      <label class="flex items-center gap-2"><input type="checkbox" id="p_users" class="w-4 h-4"> إدارة المستخدمين</label>
+    </div>
+    <div class="flex gap-2">
+      <button onclick="saveUser()" class="flex-1 bg-[#1E293B] text-white py-2 rounded-lg font-bold">حفظ</button>
+      <button onclick="document.getElementById('userModal').classList.add('hidden')" class="flex-1 bg-gray-200 py-2 rounded-lg font-bold">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- Project Modal -->
+<div id="projectModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+  <div class="bg-white w-full max-w-md rounded-2xl p-6">
+    <h3 class="text-xl font-bold mb-4">مشروع جديد</h3>
+    <input id="prName" placeholder="اسم المشروع" class="w-full p-2 mb-2 border rounded-lg">
+    <input id="prClient" placeholder="العميل" class="w-full p-2 mb-2 border rounded-lg">
+    <input id="prBudget" type="number" placeholder="الميزانية (د.ك)" class="w-full p-2 mb-2 border rounded-lg">
+    <select id="prStatus" class="w-full p-2 mb-4 border rounded-lg">
+      <option value="active">نشط</option><option value="onhold">متوقف</option><option value="done">مكتمل</option>
+    </select>
+    <div class="flex gap-2">
+      <button onclick="saveProject()" class="flex-1 bg-[#1E293B] text-white py-2 rounded-lg font-bold">حفظ</button>
+      <button onclick="document.getElementById('projectModal').classList.add('hidden')" class="flex-1 bg-gray-200 py-2 rounded-lg font-bold">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<script src="office-admin.js"></script>
+</body>
+</html>
