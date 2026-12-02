@@ -67,6 +67,8 @@
     <button onclick="switchTab('dashboard')" id="nav-dashboard" class="hidden sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl transition text-sm text-slate-300"><span class="text-lg">📊</span> لوحة التحكم</button>
     <button onclick="switchTab('finance')"   id="nav-finance"   class="hidden sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl transition text-sm text-slate-300"><span class="text-lg">💰</span> الحسابات</button>
     <button onclick="switchTab('projects')"  id="nav-projects"  class="hidden sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl transition text-sm text-slate-300"><span class="text-lg">🏗️</span> المشاريع</button>
+    <button onclick="switchTab('contractors')" id="nav-contractors" class="hidden sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl transition text-sm text-slate-300"><span class="text-lg">👷</span> المقاولين</button>
+    <button onclick="switchTab('reports')"   id="nav-reports"   class="hidden sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl transition text-sm text-slate-300"><span class="text-lg">📈</span> التقارير المالية</button>
     <button onclick="switchTab('letters')"   id="nav-letters"   class="hidden sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl transition text-sm text-slate-300"><span class="text-lg">📄</span> الكتب والمكاتبات</button>
     <button onclick="switchTab('users')"     id="nav-users"     class="hidden sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl transition text-sm text-slate-300"><span class="text-lg">👥</span> إدارة المستخدمين</button>
   </nav>
@@ -141,6 +143,36 @@
         <table class="w-full text-right text-sm">
           <thead class="bg-slate-50 border-b text-slate-500"><tr><th class="p-3">المشروع</th><th class="p-3">العميل</th><th class="p-3">الحالة</th><th class="p-3">الميزانية</th><th class="p-3">حذف</th></tr></thead>
           <tbody id="projectsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Contractors -->
+    <div id="tab-contractors" class="hidden">
+      <div class="bg-white p-6 rounded-2xl shadow-sm mb-6">
+        <h3 class="font-bold mb-4 text-[#1E293B]">إضافة مقاول جديد</h3>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+          <div><label class="text-xs font-bold">اسم المقاول</label><input id="contName" class="w-full p-2 border rounded-lg bg-slate-50" placeholder="الاسم"></div>
+          <div><label class="text-xs font-bold">التخصص</label><input id="contTrade" class="w-full p-2 border rounded-lg bg-slate-50" placeholder="مثال: كهرباء"></div>
+          <div><label class="text-xs font-bold">الهاتف</label><input id="contPhone" class="w-full p-2 border rounded-lg bg-slate-50" placeholder="رقم الهاتف" dir="ltr"></div>
+          <button onclick="saveContractor()" class="bg-[#1E293B] text-white py-2 rounded-lg font-bold hover:bg-slate-800">+ إضافة</button>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+        <table class="w-full text-right text-sm">
+          <thead class="bg-slate-50 border-b text-slate-500"><tr><th class="p-3">الاسم</th><th class="p-3">التخصص</th><th class="p-3">الهاتف</th></tr></thead>
+          <tbody id="contractorsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Reports -->
+    <div id="tab-reports" class="hidden">
+      <div class="bg-white p-6 rounded-2xl shadow-sm">
+        <h3 class="font-bold mb-4 text-[#1E293B]">تقرير أرباح المشاريع</h3>
+        <table class="w-full text-right text-sm border-collapse">
+          <thead class="bg-slate-50"><tr><th class="p-3 border">المشروع</th><th class="p-3 border text-green-600">إجمالي الدخل</th><th class="p-3 border text-red-600">إجمالي المصروفات</th><th class="p-3 border text-blue-600">صافي الربح</th></tr></thead>
+          <tbody id="reportsTableBody"></tbody>
         </table>
       </div>
     </div>
@@ -302,6 +334,60 @@
   </div>
 </div>
 
+<!-- ربط ملف الجافاسكريبت اللي إنت كتبته -->
 <script src="office-admin.js"></script>
+
+<!-- إضافة بسيطة لربط المقاولين والتقارير (بما إنهم مش في ملف office-admin.js) -->
+<script>
+  async function loadContractors() {
+      const { data, error } = await rpc('contractor_list');
+      if (error) return toast('خطأ: ' + error.message, 'error');
+      const tbody = document.getElementById('contractorsTableBody');
+      tbody.innerHTML = data.map(c => `<tr class="border-b"><td class="p-3 font-bold">${esc(c.name)}</td><td class="p-3">${esc(c.trade || '-')}</td><td class="p-3" dir="ltr">${esc(c.phone || '-')}</td></tr>`).join('') || '<tr><td colspan="3" class="p-3 text-center text-slate-400">لا يوجد مقاولين</td></tr>';
+  }
+
+  async function saveContractor() {
+      const name = document.getElementById('contName').value;
+      const trade = document.getElementById('contTrade').value;
+      const phone = document.getElementById('contPhone').value;
+      if(!name) return toast('أدخل اسم المقاول', 'error');
+      const { error } = await rpc('contractor_add', { p_name: name, p_trade: trade, p_phone: phone });
+      if(error) return toast('خطأ: ' + error.message, 'error');
+      document.getElementById('contName').value = '';
+      document.getElementById('contTrade').value = '';
+      document.getElementById('contPhone').value = '';
+      toast('تمت الإضافة');
+      loadContractors();
+  }
+
+  async function loadReports() {
+      const { data, error } = await rpc('report_data');
+      if (error) return toast('خطأ: ' + error.message, 'error');
+      const tbody = document.getElementById('reportsTableBody');
+      const projects = data.projects_summary || [];
+      tbody.innerHTML = projects.map(p => {
+          const net = Number(p.total_in) - Number(p.total_out);
+          return `<tr class="border-b"><td class="p-3 font-bold">${esc(p.name)}</td><td class="p-3 text-green-600">${fmt(p.total_in)}</td><td class="p-3 text-red-600">${fmt(p.total_out)}</td><td class="p-3 font-bold ${net >= 0 ? 'text-blue-600' : 'text-red-600'}">${fmt(net)}</td></tr>`;
+      }).join('');
+  }
+
+  // تعديل دالة التنقل عشان تشمل المقاولين والتقارير
+  const originalSwitchTab = switchTab;
+  switchTab = function(tab) {
+      originalSwitchTab(tab);
+      if (tab === 'contractors') loadContractors();
+      if (tab === 'reports') loadReports();
+  };
+
+  // تعديل دالة الصلاحيات عشان تظهر التبويبات الجديدة
+  const originalApplyPermissions = applyPermissions;
+  applyPermissions = function() {
+      originalApplyPermissions();
+      const contNav = document.getElementById('nav-contractors');
+      const repNav = document.getElementById('nav-reports');
+      if (currentSession.perm_projects) contNav.classList.remove('hidden');
+      if (currentSession.perm_finance) repNav.classList.remove('hidden');
+  };
+</script>
 </body>
 </html>
