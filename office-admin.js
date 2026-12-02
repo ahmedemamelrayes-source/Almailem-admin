@@ -3,7 +3,7 @@
 //  يحتاج setup-v2.sql متشغّل في Supabase
 // ═══════════════════════════════════════════════
 
-const SUPABASE_URL = 'https://vnjagfnsvgvozxoolljv.supabase.co';
+const SUPABASE_URL = 'https://vnjagfnsvgozxooolljv.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZuamFnZm5zdmdvenhvb29sbGp2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNjQ2NzgsImV4cCI6MjExMTY0MDY3OH0.F6kFEIvT9QP3lTMLgSiLXDNf-rsyg2wSyoH5gn9xPBs';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
